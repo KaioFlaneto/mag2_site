@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Eletromagnetismo</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+</head>
+<body>
+    
+    <div id="simulation-container">
+        <canvas id="simulationCanvas"></canvas>
+    </div>
+
+    <div id="controls">
+        <h2>Painel de Controle</h2>
+
+        <div id="sim-mode-buttons">
+            <button id="sim-btn-e" class="sim-btn active">Campo Elétrico</button>
+            <button id="sim-btn-b" class="sim-btn">Campo Magnético</button>
+            <button id="sim-btn-cell" class="sim-btn">Eletrólise</button>
+        </div>
+        
+        <div id="charge-controls-container"></div>
+
+        <div id="e-field-controls" class="sim-controls active">
+            <div class="control-section">
+                <button id="toggle-grid-btn">Ativar Modo Grade</button>
+                <button id="toggle-physics-btn">Iniciar Simulação</button>
+            </div>
+            <button id="add-charge-btn">Adicionar Carga</button>
+        </div>
+
+        <div id="b-field-controls" class="sim-controls">
+            <div class="control-section">
+                 </div>
+            <button id="add-current-btn">Adicionar Corrente</button>
+        </div>
+
+        <div id="e-cell-controls" class="sim-controls">
+             <div class="control-section">
+                <label>Diferença de Potencial (V): <span id="ddp-value" class="value-display">5.0</span></label>
+                <input type="range" id="ddp-slider" min="0" max="10" value="5.0" step="0.1">
+            </div>
+        </div>
+    </div>
+
+    <div id="explanation-panel" class="hidden">
+        <h3>Como a Simulação Funciona?</h3>
+        <div id="avatar-container">
+            <div id="avatar">
+                <img src="avatar_pixelart.png" alt="Avatar assistente">
+            </div>
+            <button id="play-speech-btn" title="Ouvir explicação">▶</button>
+        </div>
+        <div id="explanation-content"></div>
+    </div>
+
+    <div id="ui-toggles">
+        <button id="toggle-explanation-btn" title="Mostrar/Ocular Explicação">?</button>
+    </div>
+
+    <script src="e-field.js"></script>
+    <script src="b-field.js"></script>
+    <script src="e-cells.js"></script>
+    <script src="app.js"></script> 
+</body>
+</html>

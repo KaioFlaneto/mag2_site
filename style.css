@@ -1,0 +1,366 @@
+:root {
+    --bg-color: #1A202C; /* Cor da borda (original) */
+    --bg-center-color: #2D3748; /* NOVO: Cor mais clara para o centro */
+    --panel-bg: rgba(45, 55, 72, 0.85); 
+    --text-primary: #E2E8F0; 
+    --text-secondary: #A0AEC0; 
+    --accent-color: #4299E1; 
+    --border-color: rgba(74, 85, 104, 0.7); 
+    --positive-charge: #F56565; 
+    --negative-charge: #4299E1; 
+    --shadow-color: rgba(0, 0, 0, 0.4); 
+    --danger-color: #e53e3e;
+    --danger-hover: #c53030;
+}
+
+html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; font-family: 'Poppins', sans-serif;
+    color: var(--text-primary);
+    
+    /* MUDANÇA: Aplicando o gradiente ao fundo da página */
+    background-color: var(--bg-color); /* Fallback */
+    background-image: radial-gradient(circle, var(--bg-center-color) 0%, var(--bg-color) 100%);
+}
+
+#simulation-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; }
+#simulationCanvas { width: 100%; height: 100%; display: block; }
+
+.charge-handle {
+    position: absolute; width: 30px; height: 30px; border-radius: 50%; 
+    /* Borda escura para combinar com o fundo do canvas */
+    border: 2px solid var(--bg-color);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3); transform: translate(-50%, -50%); 
+    cursor: grab; z-index: 10;
+    transition: transform 0.2s ease;
+}
+.charge-handle:active, .charge-handle.dragging { cursor: grabbing; transform: translate(-50%, -50%) scale(1.1); }
+
+#controls {
+    position: fixed;
+    /* --- AJUSTADO: Sem barra de navegação, voltamos para 20px --- */
+    top: 20px; 
+    left: 20px; 
+    z-index: 100;
+    width: 350px; 
+    max-height: calc(100vh - 40px); /* Ajustado */
+    overflow-y: auto;
+    padding: 20px; background-color: var(--panel-bg); border-radius: 12px;
+    box-shadow: 0 8px 32px 0 var(--shadow-color); border: 1px solid var(--border-color);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+
+/* --- NOVO: Estilos para botões de troca de simulação --- */
+#sim-mode-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+}
+.sim-btn {
+    flex-grow: 1;
+    padding: 10px 5px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    background-color: var(--bg-center-color);
+    color: var(--text-secondary);
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+.sim-btn:not(:last-child) {
+    border-right: 1px solid var(--border-color);
+}
+.sim-btn.active {
+    background-color: var(--accent-color);
+    color: white;
+}
+.sim-btn:hover:not(.active) {
+    background-color: var(--bg-color);
+}
+/* --- FIM DOS NOVOS ESTILOS --- */
+
+
+/* --- NOVO: Esconde/Mostra controles de simulação --- */
+.sim-controls {
+    display: none; /* Escondido por padrão */
+}
+.sim-controls.active {
+    display: block; /* Visível se ativo */
+}
+/* --- FIM --- */
+
+
+#explanation-panel {
+    position: fixed;
+    /* --- AJUSTADO: Sem barra de navegação, voltamos para 20px --- */
+    top: 20px; 
+    right: 20px;
+    z-index: 100;
+    width: 300px;
+    max-height: calc(100vh - 40px); /* Ajustado */
+    transform: translateX(calc(100% + 40px));
+    opacity: 0;
+    transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s;
+    overflow-y: auto;
+    padding: 20px;
+    background-color: var(--panel-bg);
+    border-radius: 12px;
+    box-shadow: 0 8px 32px 0 var(--shadow-color);
+    border: 1px solid var(--border-color);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+#explanation-panel.visible {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+
+#explanation-panel h3 {
+    font-weight: 600;
+    text-align: center;
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+}
+
+.flow-step {
+    margin-bottom: 1rem;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.flow-step p {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin: 0;
+}
+.flow-arrow {
+    text-align: center;
+    font-size: 1.5rem;
+    color: var(--accent-color);
+    margin-bottom: 1rem;
+    font-weight: bold;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+@keyframes fadeIn {
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+#explanation-panel.visible .flow-step,
+#explanation-panel.visible .flow-arrow {
+    animation: fadeIn 0.5s forwards;
+}
+#explanation-panel.visible .flow-step:nth-of-type(1) { animation-delay: 0.2s; }
+#explanation-panel.visible .flow-arrow:nth-of-type(1) { animation-delay: 0.4s; }
+#explanation-panel.visible .flow-step:nth-of-type(2) { animation-delay: 0.6s; }
+#explanation-panel.visible .flow-arrow:nth-of-type(2) { animation-delay: 0.8s; }
+#explanation-panel.visible .flow-step:nth-of-type(3) { animation-delay: 1.0s; }
+#explanation-panel.visible .flow-arrow:nth-of-type(3) { animation-delay: 1.2s; }
+#explanation-panel.visible .flow-step:nth-of-type(4) { animation-delay: 1.4s; }
+
+
+#avatar-container {
+    margin-bottom: 1.5rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.5s ease 0.2s;
+}
+
+#play-speech-btn {
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    font-size: 1.5rem;
+    cursor: pointer;
+    margin-left: 15px;
+}
+
+#explanation-panel.visible #avatar-container {
+    opacity: 1;
+}
+
+/* SUBSTITUA TODO O BLOCO CSS DO AVATAR PELO CÓDIGO ABAIXO */
+
+/* Define o "viewport" do avatar. */
+#avatar {
+    width: 80px;  /* Mantém o tamanho 80px */
+    height: 80px; /* Mantém o tamanho 80px */
+    position: relative;
+    overflow: hidden; /* Isso é crucial! Esconde o resto da folha de sprites. */
+    box-shadow: 0 2px 5px var(--shadow-color); /* Mantém a sombra */
+}
+
+/* Animação de PISCAR (quando não está falando) - Continua a mesma */
+@keyframes blink {
+    0%, 90% {
+        transform: translate(0, 0); /* Quadro 1 (Neutro/Sorriso) */
+    }
+    95%, 100% {
+        transform: translate(-75%, 0); /* Quadro 4 (Olhos Fechados) */
+    }
+}
+
+/* --- MODIFICADO: Animação de FALAR (Mais fluida, usando 3 quadros) --- */
+@keyframes talk {
+    0% {
+        transform: translate(0, 0); /* 1. Começa Neutro (Quadro 1) */
+    }
+    25% {
+        transform: translate(-25%, 0); /* 2. Abre Boca 'O' (Quadro 2) */
+    }
+    50% {
+        transform: translate(0, 0); /* 3. Volta Neutro (Quadro 1) */
+    }
+    75% {
+        transform: translate(-50%, 0); /* 4. Abre Boca 'A' (Quadro 3) */
+    }
+    100% {
+        transform: translate(0, 0); /* 5. Termina Neutro (Quadro 1) */
+    }
+}
+
+/* Configura a imagem da folha de sprites */
+#avatar img {
+    /* A imagem tem 4 quadros de largura e 2 de altura */
+    width: 400%;
+    height: 200%;
+    /* Por padrão, aplica a animação de piscar */
+    animation: blink 4s steps(1, end) infinite;
+    transform: translate(0, 0); 
+}
+
+/* Quando a classe .talking for adicionada via JS... */
+#avatar.talking img {
+    /* ...substitui a animação 'blink' pela 'talk' */
+    /* --- MODIFICADO: Aumentamos o tempo para 0.6s para acomodar os 4 passos --- */
+    animation: talk 0.8s steps(1, end) infinite;
+}
+
+#ui-toggles {
+    position: fixed;
+    /* --- AJUSTADO: Sem barra de navegação, voltamos para 20px --- */
+    top: 20px;
+    right: 20px;
+    z-index: 101;
+}
+
+#toggle-explanation-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--border-color);
+    background-color: var(--panel-bg);
+    color: var(--text-primary);
+    font-size: 1.5rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.2s;
+}
+#toggle-explanation-btn:hover {
+    background-color: var(--bg-center-color);
+    transform: scale(1.1);
+}
+
+h2 { font-weight: 600; text-align: center; margin-top: 0; margin-bottom: 1.5rem; }
+
+.control-section {
+    margin-bottom: 1rem;
+}
+
+/* Botões de controle de simulação (largura total) */
+#toggle-grid-btn, #toggle-physics-btn, #toggle-wave-btn {
+    width: 100%;
+    padding: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    background-color: var(--bg-center-color);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+#toggle-physics-btn, #toggle-wave-btn {
+    margin-top: 10px;
+}
+
+/* Botões de adicionar (azul) */
+#add-charge-btn, #add-current-btn {
+    width: 100%;
+    padding: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    background-color: var(--accent-color);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+#add-charge-btn:hover, #add-current-btn:hover {
+    background-color: #2b6cb0;
+}
+
+/* Grupo de controle de carga/corrente */
+.charge-control-group { 
+    margin-bottom: 1.5rem; padding: 15px; 
+    background-color: rgba(26, 32, 44, 0.7); 
+    border: 1px solid var(--border-color); 
+    border-radius: 8px; 
+}
+.charge-control-group-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.charge-control-group-header h3 { margin: 0; font-size: 1.1rem; }
+.remove-charge-btn { background-color: var(--danger-color); color: white; border: none; border-radius: 50%; width: 25px; height: 25px; font-weight: bold; cursor: pointer; transition: background-color 0.2s; display: flex; align-items: center; justify-content: center; }
+.remove-charge-btn:hover { background-color: var(--danger-hover); }
+
+label { font-size: 0.9rem; color: var(--text-secondary); }
+
+.value-display { 
+    font-family: monospace; font-weight: 600; font-size: 1rem; 
+    color: var(--accent-color); 
+    background-color: rgba(45, 55, 72, 0.9); 
+    padding: 2px 6px; border-radius: 4px; 
+}
+input[type="range"] { 
+    -webkit-appearance: none; appearance: none; 
+    width: 100%; height: 8px; 
+    background: var(--border-color); 
+    border-radius: 5px; outline: none; margin-top: 10px; 
+}
+input[type="range"]::-webkit-slider-thumb { 
+    -webkit-appearance: none; appearance: none; 
+    width: 20px; height: 20px; background: var(--accent-color); 
+    cursor: pointer; border-radius: 50%; 
+    border: 3px solid var(--panel-bg); 
+    box-shadow: 0 0 5px rgba(0,0,0,0.1); 
+}
+input[type="range"]::-moz-range-thumb { 
+    width: 20px; height: 20px; background: var(--accent-color); 
+    cursor: pointer; border-radius: 50%; 
+    border: 3px solid var(--panel-bg); 
+    box-shadow: 0 0 5px rgba(0,0,0,0.1); 
+}
+
+/* --- ADICIONADO: Estilos para o slider de DDP --- */
+#e-cell-controls .control-section label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+#e-cell-controls .control-section input[type="range"] {
+    margin-top: 0;
+}
+/* --- FIM --- */
