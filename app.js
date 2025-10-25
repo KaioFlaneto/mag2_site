@@ -336,10 +336,22 @@ document.addEventListener('DOMContentLoaded', (event) => {
         const utterance = new SpeechSynthesisUtterance(textToSpeak);
         utterance.lang = 'pt-BR';
         utterance.rate = 1.0; 
-        const ptBRVoices = voices.filter(v => v.lang === 'pt-BR');
-        const femaleVoice = ptBRVoices.find(v => v.name.includes('Female') || v.name.includes('Feminino')) || ptBRVoices.find(v => v.name.includes('Maria'));
-        if (femaleVoice) utterance.voice = femaleVoice;
-        else if (ptBRVoices.length > 0) utterance.voice = ptBRVoices[0];
+       const ptBRVoices = voices.filter(v => v.lang === 'pt-BR');
+        
+        // --- MODIFICADO: Procura por vozes masculinas ---
+        // Nomes comuns são 'Daniel', 'Felipe' ou 'Masculino'
+        const maleVoice = ptBRVoices.find(v => 
+            v.name.includes('Male') || 
+            v.name.includes('Masculino') || 
+            v.name.includes('Daniel') || 
+            v.name.includes('Felipe')
+        );
+        
+        if (maleVoice) {
+            utterance.voice = maleVoice; // Prioriza a voz masculina encontrada
+        } else if (ptBRVoices.length > 0) {
+            utterance.voice = ptBRVoices[0]; // Senão, usa a primeira voz pt-BR disponível
+        }
         
         utterance.onboundary = (event) => {
             if (event.name === 'word' && !avatar.classList.contains('talking')) {
@@ -580,5 +592,6 @@ document.addEventListener('DOMContentLoaded', (event) => {
         switchSimulation('E_FIELD');
         animationLoop();
     }, 50);
+
 
 }); 
